@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Minha Agenda</title>
+<style>
+  body { font-family: sans-serif; background: #111; color: #eee; max-width: 480px; margin: 20px auto; padding: 0 12px; }
+  form { display: grid; gap: 8px; margin-bottom: 20px; }
+  input, select, button { padding: 10px; border-radius: 8px; border: none; font-size: 16px; }
+  button { background: #a0003c; color: #fff; cursor: pointer; }
+  .tarefa { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; margin-bottom: 8px; }
+  .tarefa.feita .titulo { text-decoration: line-through; opacity: 0.6; }
+  .info { font-size: 13px; opacity: 0.8; }
+  .titulo { flex: 1; }
+</style>
+</head>
+<body>
+<h1>Minha Agenda</h1>
+
+<form id="form">
+  <input id="titulo" placeholder="Título" required>
+  <select id="categoria"></select>
+  <input id="data" type="date" required>
+  <input id="inicio" type="time" required>
+  <input id="fim" type="time" required>
+  <button type="submit">Adicionar</button>
+</form>
+
+<div id="lista"></div>
+
+<script>
+const categorias = {
+  mensagem:  { nome: 'Mensagem',  icone: '💬', cor: '#2f5d3a' },
+  presencial:{ nome: 'Presencial',icone: '📍', cor: '#5d4a2f' },
+  reuniao:   { nome: 'Reunião',   icone: '👥', cor: '#2f3f5d' }
+};
+
+let tarefas = JSON.parse(localStorage.getItem('tarefas') || '[]');
+
+const select = document.getElementById('categoria');
+for (const id in categorias) {
+  const op = document.createElement('option');
+  op.value = id;
+  op.textContent = categorias[id].icone + ' ' + categorias[id].nome;
+  select.appendChild(op);
+}
+
+function salvar() {
+  localStorage.setItem('tarefas', JSON.stringify(tarefas));
+}
+
+function mostrar() {
+  const lista = document.getElementById('lista');
+  lista.innerHTML = '';
+  tarefas.sort((a, b) => (a.data + a.inicio).localeCompare(b.data + b.inicio));
+  tarefas.forEach((t, i) => {
+    const cat = categorias[t.categoria];
+    const div = document.createElement('div');
+    div.className = 'tarefa' + (t.feita ? ' feita' : '');
+    div.style.background = cat.cor;
+    div.innerHTML = '<span>' + cat.icone + '</span>' +
+      '<div class="titulo">' + t.titulo +
+      '<div class="info">' + t.data + ' · ' + t.inicio + ' - ' + t.fim + '</div></div>';
+    const ok = document.createElement('button');
+    ok.textContent = t.feita ? '↩' : '✔';
+    ok.onclick = () => { t.feita = !t.feita; salvar(); mostrar(); };
+    const del = document.createElement('button');
+    del.textContent = '🗑';
+    del.onclick = () => { tarefas.splice(i, 1); salvar(); mostrar(); };
+    div.appendChild(ok);
+    div.appendChild(del);
+    lista.appendChild(div);
+  });
+}
+
+document.getElementById('form').addEventListener('submit', e => {
+  e.preventDefault();
+  tarefas.push({
+    titulo: document.getElementById('titulo').value,
+    categoria: select.value,
+    data: document.getElementById('data').value,
+    inicio: document.getElementById('inicio').value,
+    fim: document.getElementById('fim').value,
+    feita: false
+  });
+  salvar();
+  mostrar();
+  e.target.reset();
+});
+
+mostrar();
+</script>
+</body>
+</html>
